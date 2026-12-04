@@ -42,8 +42,7 @@ Se mantuvieron y sincronizaron las funciones de game_logic.py utilizadas por el 
 
 ## Video explicativo
 
-[https://www.youtube.com/watch?v=jBXYy0plol0] (máximo 5 minutos: el menú, la validación con una jugada inválida, el fin de la partida y cómo
-tradujimos un diagrama a código).
+[https://www.youtube.com/watch?v=jBXYy0plol0]
 
 ### Uso de IA
 
