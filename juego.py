@@ -1,6 +1,5 @@
 # Autor: Aaron Rivera
 
-"""Interfaz gráfica para el modo local de Tres en Raya usando game_logic.py."""
 
 import tkinter as tk
 from tkinter import messagebox
@@ -9,15 +8,14 @@ import game_logic
 
 
 class InterfazTresEnRaya:
-    """Ventana gráfica del modo local."""
+    """Ventana gráfica del modo local para dos jugadores."""
 
     def __init__(self, root):
         self.root = root
-        self.root.title("Tres en Raya - Modo Local")
+        self.root.title("Tres en Raya - 2 Jugadores")
         self.root.configure(bg="#0F172A")
         self.root.resizable(False, False)
 
-        self.tipo_juego = tk.StringVar(value="2J")
         self.tablero = game_logic.crear_tablero()
         self.turno = "X"
         self.partida_activa = True
@@ -38,47 +36,8 @@ class InterfazTresEnRaya:
             pady=10,
         ).pack()
 
-        frame_modo = tk.Frame(self.root, bg="#1E293B", padx=10, pady=6)
-        frame_modo.pack(padx=16, pady=(0, 8), fill="x")
-
-        tk.Label(
-            frame_modo,
-            text="Modo:",
-            font=("Arial", 10, "bold"),
-            fg="#E2E8F0",
-            bg="#1E293B",
-        ).pack(side="left", padx=(0, 8))
-
-        tk.Radiobutton(
-            frame_modo,
-            text="2 Jugadores",
-            variable=self.tipo_juego,
-            value="2J",
-            command=self.nueva_partida,
-            font=("Arial", 10),
-            fg="#E2E8F0",
-            bg="#1E293B",
-            selectcolor="#334155",
-            activebackground="#1E293B",
-            activeforeground="#FFFFFF",
-        ).pack(side="left", padx=4)
-
-        tk.Radiobutton(
-            frame_modo,
-            text="vs. Máquina (O)",
-            variable=self.tipo_juego,
-            value="IA",
-            command=self.nueva_partida,
-            font=("Arial", 10),
-            fg="#E2E8F0",
-            bg="#1E293B",
-            selectcolor="#334155",
-            activebackground="#1E293B",
-            activeforeground="#FFFFFF",
-        ).pack(side="left", padx=4)
-
         frame_score = tk.Frame(self.root, bg="#1E293B", padx=10, pady=8)
-        frame_score.pack(padx=16, pady=(0, 8), fill="x")
+        frame_score.pack(padx=16, pady=4, fill="x")
 
         self.lbl_x = tk.Label(
             frame_score, text="X: 0", font=("Arial", 11, "bold"), fg="#38BDF8", bg="#1E293B"
@@ -106,7 +65,7 @@ class InterfazTresEnRaya:
         self.lbl_estado.pack()
 
         frame_tablero = tk.Frame(self.root, bg="#1E293B", padx=12, pady=12)
-        frame_tablero.pack(padx=16, pady=(0, 10))
+        frame_tablero.pack(padx=16, pady=6)
 
         for r in range(3):
             fila_btns = []
@@ -128,8 +87,8 @@ class InterfazTresEnRaya:
                 fila_btns.append(btn)
             self.botones.append(fila_btns)
 
-        frame_botones = tk.Frame(self.root, bg="#0F172A", padx=16, pady=(0, 14))
-        frame_botones.pack(fill="x")
+        frame_botones = tk.Frame(self.root, bg="#0F172A", padx=16, pady=10)
+        frame_botones.pack(fill="x", pady=6)
 
         tk.Button(
             frame_botones,
@@ -143,7 +102,7 @@ class InterfazTresEnRaya:
             padx=12,
             pady=7,
             command=self.nueva_partida,
-        ).pack(side="left", expand=True, padx=(0, 5))
+        ).pack(side="left", expand=True, padx=4)
 
         tk.Button(
             frame_botones,
@@ -157,7 +116,7 @@ class InterfazTresEnRaya:
             padx=12,
             pady=7,
             command=self.reiniciar_marcador,
-        ).pack(side="left", expand=True, padx=(5, 0))
+        ).pack(side="left", expand=True, padx=4)
 
     def _crear_comando_casilla(self, fila, col):
         def al_pulsar():
@@ -201,33 +160,28 @@ class InterfazTresEnRaya:
                 c = c + 1
             r = r + 1
 
-    def _aplicar_resultado(self, resultado):
-        if not resultado["valida"]:
-            self.lbl_estado.configure(text=resultado["mensaje"], fg="#FACC15")
-            messagebox.showwarning("Jugada inválida", resultado["mensaje"])
-            return False
-
-        estado = resultado["estado"]
-        if estado == "GANADOR":
-            ganador = resultado["ganador"]
+    def _revisar_fin_o_turno(self):
+        if game_logic.hay_ganador(self.tablero, self.turno):
             self.partida_activa = False
-            self.linea_ganadora = resultado["linea_ganadora"]
-            self.marcador[ganador] = self.marcador[ganador] + 1
-            self.lbl_estado.configure(text=resultado["mensaje"], fg="#4ADE80")
+            self.linea_ganadora = game_logic.obtener_linea_ganadora(self.tablero, self.turno)
+            self.marcador[self.turno] = self.marcador[self.turno] + 1
+            mensaje = "¡GANADOR! El jugador '" + self.turno + "' ha ganado."
+            self.lbl_estado.configure(text=mensaje, fg="#4ADE80")
             self._actualizar_tablero()
-            messagebox.showinfo("Fin de la partida", resultado["mensaje"])
+            messagebox.showinfo("Fin de la partida", mensaje)
             return True
 
-        if estado == "EMPATE":
+        if game_logic.hay_empate(self.tablero):
             self.partida_activa = False
             self.marcador["EMPATES"] = self.marcador["EMPATES"] + 1
-            self.lbl_estado.configure(text=resultado["mensaje"], fg="#FACC15")
+            mensaje = "¡EMPATE! El tablero está lleno."
+            self.lbl_estado.configure(text=mensaje, fg="#FACC15")
             self._actualizar_tablero()
-            messagebox.showinfo("Fin de la partida", resultado["mensaje"])
+            messagebox.showinfo("Fin de la partida", mensaje)
             return True
 
-        self.turno = resultado["siguiente_turno"]
-        self.lbl_estado.configure(text=resultado["mensaje"], fg="#F8FAFC")
+        self.turno = game_logic.cambiar_turno(self.turno)
+        self.lbl_estado.configure(text="Turno del jugador '" + self.turno + "'.", fg="#F8FAFC")
         self._actualizar_tablero()
         return False
 
@@ -235,18 +189,16 @@ class InterfazTresEnRaya:
         if not self.partida_activa:
             return
 
-        resultado = game_logic.procesar_jugada(
-            self.tablero, fila, col, self.turno, self.turno
-        )
-        termino = self._aplicar_resultado(resultado)
+        if not game_logic.es_jugada_valida(self.tablero, fila, col):
+            messagebox.showwarning("Jugada inválida", "La casilla ya está ocupada o fuera de rango.")
+            return
 
-        if not termino and self.tipo_juego.get() == "IA" and self.turno == "O":
-            jugada_ia = game_logic.buscar_jugada_maquina(self.tablero, "O")
-            if jugada_ia is not None:
-                resultado_ia = game_logic.procesar_jugada(
-                    self.tablero, jugada_ia[0], jugada_ia[1], "O", self.turno
-                )
-                self._aplicar_resultado(resultado_ia)
+        colocada = game_logic.colocar_ficha(self.tablero, fila, col, self.turno)
+        if not colocada:
+            messagebox.showwarning("Jugada inválida", "No se pudo colocar la ficha.")
+            return
+
+        self._revisar_fin_o_turno()
 
     def nueva_partida(self):
         self.tablero = game_logic.crear_tablero()
