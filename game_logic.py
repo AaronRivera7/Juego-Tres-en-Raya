@@ -1,195 +1,232 @@
-# game_logic.py - Tres en raya
-# Aqui se traduce DF2 (validacion de la jugada) y DF3 (fin de la partida)
-# Requisitos que cubre: RF-03, RF-04, RF-05, RF-06 y RF-07
-# Jugador 1 = X y Jugador 2 = O
-# El tablero son las variables c1 a c9 como en RAPTOR
-# Una casilla libre guarda su propio numero ("1" a "9")
+"""Lógica principal del juego Tres en Raya.
+Usa matriz 2D (lista de listas), tuplas, diccionarios y excepciones.
+No usa input() ni print().
+"""
 
-# ---------------------------------------------------------------
-# DF2 - VALIDACION DE LA JUGADA (RF-03, RF-04 y RF-05)
-# ---------------------------------------------------------------
+FICHAS_VALIDAS = ("X", "O")
 
-# Estado de ejemplo (se asigna al inicio como en RAPTOR)
-# Es un tablero casi ganado: si el jugador 1 elige la casilla 3, gana
-# Otros estados para probar (cambiar c1 a c9 y turno):
-#   Gana J2:  turno = 2 y tablero O O 3 / X X 6 / X 8 9 (elegir la 3)
-#   Empate:   turno = 1 y tablero X O X / X O O / O X 9 (elegir la 9)
-#   Continua: dejar este tablero y elegir otra casilla libre (ej. la 9)
-c1 = "X"
-c2 = "X"
-c3 = "3"
-c4 = "O"
-c5 = "O"
-c6 = "6"
-c7 = "7"
-c8 = "8"
-c9 = "9"
-turno = 1    # para probar al jugador 2 cambiar este 1 por un 2
+LINEAS_GANADORAS = (
+    ((0, 0), (0, 1), (0, 2)),
+    ((1, 0), (1, 1), (1, 2)),
+    ((2, 0), (2, 1), (2, 2)),
+    ((0, 0), (1, 0), (2, 0)),
+    ((0, 1), (1, 1), (2, 1)),
+    ((0, 2), (1, 2), (2, 2)),
+    ((0, 0), (1, 1), (2, 2)),
+    ((0, 2), (1, 1), (2, 0)),
+)
 
-# Se decide la marca segun el turno (RF-03)
-if turno == 1:
-    marca = "X"
-else:
-    marca = "O"
 
-print("Tablero actual")
-print(c1, "|", c2, "|", c3)
-print(c4, "|", c5, "|", c6)
-print(c7, "|", c8, "|", c9)
+def crear_tablero():
+    """Crea una matriz 2D de 3x3 con las casillas del '1' al '9'."""
+    tablero = []
+    contador = 1
 
-# Se repite mientras la jugada sea invalida (RF-04)
-jugada_valida = False
-while not jugada_valida:
-    jugada = input("Turno del jugador " + str(turno) + " |" + marca
-                   + "| Elige una casilla (1-9): ")
+    for _ in range(3):
+        fila = []
+        for _ in range(3):
+            fila.append(str(contador))
+            contador = contador + 1
+        tablero.append(fila)
 
-    # Validacion por formato: solo numeros enteros
-    if not jugada.isdecimal():
-        print("Error: Entrada invalida, ingresa un numero del 1 al 9")
+    return tablero
+
+
+def dibujar_tablero(tablero):
+    """Devuelve el tablero 3x3 formateado en texto."""
+    lineas = []
+
+    for indice in range(3):
+        fila = tablero[indice]
+        texto_fila = " " + fila[0] + " | " + fila[1] + " | " + fila[2] + " "
+        lineas.append(texto_fila)
+        if indice < 2:
+            lineas.append("---+---+---")
+
+    salida = ""
+    for i in range(len(lineas)):
+        salida = salida + lineas[i]
+        if i < len(lineas) - 1:
+            salida = salida + "\n"
+
+    return salida
+
+
+def es_jugada_valida(tablero, fila, columna):
+    """Verifica con try/except y condicionales si (fila, columna) es válida y libre."""
+    try:
+        r = int(fila)
+        c = int(columna)
+    except (TypeError, ValueError):
+        return False
+
+    if r < 0 or r > 2 or c < 0 or c > 2:
+        return False
+
+    casilla = tablero[r][c]
+    if casilla == "X" or casilla == "O":
+        return False
+
+    return True
+
+
+def colocar_ficha(tablero, fila, columna, ficha):
+    """Coloca 'X' u 'O' en el tablero si la jugada es válida. Devuelve True/False."""
+    if ficha != "X" and ficha != "O":
+        return False
+
+    if not es_jugada_valida(tablero, fila, columna):
+        return False
+
+    tablero[fila][columna] = ficha
+    return True
+
+
+def obtener_linea_ganadora(tablero, ficha):
+    """Devuelve las 3 coordenadas ganadoras si 'ficha' ganó, o None."""
+    if ficha != "X" and ficha != "O":
+        return None
+
+    for linea in LINEAS_GANADORAS:
+        gano_linea = True
+        for coord in linea:
+            r = coord[0]
+            c = coord[1]
+            if tablero[r][c] != ficha:
+                gano_linea = False
+                break
+
+        if gano_linea:
+            return [linea[0], linea[1], linea[2]]
+
+    return None
+
+
+def hay_ganador(tablero, ficha):
+    """Devuelve True si 'ficha' tiene 3 en línea."""
+    if obtener_linea_ganadora(tablero, ficha) is not None:
+        return True
+    return False
+
+
+def hay_empate(tablero):
+    """Devuelve True si no hay ganador y las 9 casillas están ocupadas."""
+    if hay_ganador(tablero, "X") or hay_ganador(tablero, "O"):
+        return False
+
+    ocupadas = 0
+    for fila in tablero:
+        for celda in fila:
+            if celda == "X" or celda == "O":
+                ocupadas = ocupadas + 1
+
+    if ocupadas == 9:
+        return True
+
+    return False
+
+
+def cambiar_turno(turno_actual):
+    """Alterna el turno entre 'X' y 'O'."""
+    if turno_actual == "X":
+        return "O"
     else:
-        numero = int(jugada)
+        return "X"
 
-        # Validacion por rango: de 1 a 9
-        if numero < 1 or numero > 9:
-            print("Error: Entrada invalida, ingresa un numero del 1 al 9")
-        else:
-            # Validacion por las reglas: la casilla debe estar libre
-            if numero == 1:
-                contenido = c1
-            elif numero == 2:
-                contenido = c2
-            elif numero == 3:
-                contenido = c3
-            elif numero == 4:
-                contenido = c4
-            elif numero == 5:
-                contenido = c5
-            elif numero == 6:
-                contenido = c6
-            elif numero == 7:
-                contenido = c7
-            elif numero == 8:
-                contenido = c8
-            else:
-                contenido = c9
 
-            if contenido != str(numero):
-                print("Error: la casilla " + str(numero)
-                      + " ya esta ocupada intenta de nuevo")
-            else:
-                jugada_valida = True
+def procesar_jugada(tablero, fila, columna, ficha, turno_actual):
+    """Evalúa y aplica una jugada devolviendo un diccionario con el resultado."""
+    resultado = {
+        "valida": False,
+        "estado": "INVALIDA",
+        "ganador": None,
+        "siguiente_turno": turno_actual,
+        "linea_ganadora": None,
+        "mensaje": "",
+    }
 
-# Jugada valida: se guarda la marca en la casilla (RF-05)
-if numero == 1:
-    c1 = marca
-elif numero == 2:
-    c2 = marca
-elif numero == 3:
-    c3 = marca
-elif numero == 4:
-    c4 = marca
-elif numero == 5:
-    c5 = marca
-elif numero == 6:
-    c6 = marca
-elif numero == 7:
-    c7 = marca
-elif numero == 8:
-    c8 = marca
-else:
-    c9 = marca
+    if ficha != turno_actual:
+        resultado["mensaje"] = "Espera tu turno. Le toca a '" + turno_actual + "'."
+        return resultado
 
-print("Tablero actual")
-print(c1, "|", c2, "|", c3)
-print(c4, "|", c5, "|", c6)
-print(c7, "|", c8, "|", c9)
+    if not es_jugada_valida(tablero, fila, columna):
+        resultado["mensaje"] = "Jugada inválida: casilla ocupada o fuera de rango."
+        return resultado
 
-# ---------------------------------------------------------------
-# DF3 - FIN DE LA PARTIDA (RF-06 y RF-07)
-# Hay 4 resultados: gana el jugador 1, gana el jugador 2,
-# empate o la partida continua
-# ---------------------------------------------------------------
+    colocada = colocar_ficha(tablero, fila, columna, ficha)
+    if not colocada:
+        resultado["mensaje"] = "Jugada inválida: no se pudo colocar la ficha."
+        return resultado
 
-# Aqui NO se vuelve a asignar el tablero: DF3 revisa el tablero que
-# quedo despues de la jugada de DF2
+    resultado["valida"] = True
+    linea = obtener_linea_ganadora(tablero, ficha)
 
-# Se revisan las 8 lineas: 3 filas, 3 columnas y 2 diagonales (RF-06)
-# ganador: 0 = nadie, 1 = jugador 1 (X), 2 = jugador 2 (O)
-ganador = 0
+    if linea is not None:
+        resultado["estado"] = "GANADOR"
+        resultado["ganador"] = ficha
+        resultado["linea_ganadora"] = linea
+        resultado["mensaje"] = "¡GANADOR! El jugador '" + ficha + "' ha ganado."
+        return resultado
 
-# Filas
-if c1 == c2 and c2 == c3:
-    if c1 == "X":
-        ganador = 1
-    elif c1 == "O":
-        ganador = 2
-if c4 == c5 and c5 == c6:
-    if c4 == "X":
-        ganador = 1
-    elif c4 == "O":
-        ganador = 2
-if c7 == c8 and c8 == c9:
-    if c7 == "X":
-        ganador = 1
-    elif c7 == "O":
-        ganador = 2
+    if hay_empate(tablero):
+        resultado["estado"] = "EMPATE"
+        resultado["mensaje"] = "¡EMPATE! El tablero está lleno."
+        return resultado
 
-# Columnas
-if c1 == c4 and c4 == c7:
-    if c1 == "X":
-        ganador = 1
-    elif c1 == "O":
-        ganador = 2
-if c2 == c5 and c5 == c8:
-    if c2 == "X":
-        ganador = 1
-    elif c2 == "O":
-        ganador = 2
-if c3 == c6 and c6 == c9:
-    if c3 == "X":
-        ganador = 1
-    elif c3 == "O":
-        ganador = 2
+    siguiente = cambiar_turno(turno_actual)
+    resultado["estado"] = "CONTINUA"
+    resultado["siguiente_turno"] = siguiente
+    resultado["mensaje"] = "Jugada válida de '" + ficha + "'. Turno de '" + siguiente + "'."
+    return resultado
 
-# Diagonales
-if c1 == c5 and c5 == c9:
-    if c1 == "X":
-        ganador = 1
-    elif c1 == "O":
-        ganador = 2
-if c3 == c5 and c5 == c7:
-    if c3 == "X":
-        ganador = 1
-    elif c3 == "O":
-        ganador = 2
 
-# Se cuentan las casillas ocupadas para saber si el tablero esta lleno (RF-07)
-ocupadas = 0
-if c1 == "X" or c1 == "O":
-    ocupadas = ocupadas + 1
-if c2 == "X" or c2 == "O":
-    ocupadas = ocupadas + 1
-if c3 == "X" or c3 == "O":
-    ocupadas = ocupadas + 1
-if c4 == "X" or c4 == "O":
-    ocupadas = ocupadas + 1
-if c5 == "X" or c5 == "O":
-    ocupadas = ocupadas + 1
-if c6 == "X" or c6 == "O":
-    ocupadas = ocupadas + 1
-if c7 == "X" or c7 == "O":
-    ocupadas = ocupadas + 1
-if c8 == "X" or c8 == "O":
-    ocupadas = ocupadas + 1
-if c9 == "X" or c9 == "O":
-    ocupadas = ocupadas + 1
+def buscar_jugada_maquina(tablero, ficha_maquina):
+    """Elige una casilla (fila, col) usando diccionario de prioridades."""
+    ficha_rival = cambiar_turno(ficha_maquina)
+    prioridades = {
+        "centro": (1, 1),
+        "esquina_1": (0, 0),
+        "esquina_2": (0, 2),
+        "esquina_3": (2, 0),
+        "esquina_4": (2, 2),
+        "borde_1": (0, 1),
+        "borde_2": (1, 0),
+        "borde_3": (1, 2),
+        "borde_4": (2, 1),
+    }
 
-# Resultado final: los 4 casos
-if ganador == 1:
-    print("Felicidades! El jugador 1 (X) ha Ganado la partida")
-elif ganador == 2:
-    print("Felicidades! El jugador 2 (O) ha Ganado la partida")
-elif ocupadas == 9:
-    print("El tablero esta lleno! Es un empate")
-else:
-    print("La partida continua")
+    for r in range(3):
+        for c in range(3):
+            if es_jugada_valida(tablero, r, c):
+                tablero[r][c] = ficha_maquina
+                gano = hay_ganador(tablero, ficha_maquina)
+                tablero[r][c] = str(r * 3 + c + 1)
+                if gano:
+                    return (r, c)
+
+    for r in range(3):
+        for c in range(3):
+            if es_jugada_valida(tablero, r, c):
+                tablero[r][c] = ficha_rival
+                bloquea = hay_ganador(tablero, ficha_rival)
+                tablero[r][c] = str(r * 3 + c + 1)
+                if bloquea:
+                    return (r, c)
+
+    orden = [
+        "centro",
+        "esquina_1",
+        "esquina_2",
+        "esquina_3",
+        "esquina_4",
+        "borde_1",
+        "borde_2",
+        "borde_3",
+        "borde_4",
+    ]
+    for clave in orden:
+        coord = prioridades[clave]
+        if es_jugada_valida(tablero, coord[0], coord[1]):
+            return coord
+
+    return None

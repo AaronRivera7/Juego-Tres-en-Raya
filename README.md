@@ -4,60 +4,50 @@ Proyecto integrador de primer nivel · Lógica de Programación · UIDE · Paral
 
 Juego por turnos para dos jugadores con modo local y, más adelante, modo multijugador cliente-servidor en red LAN.
 
-## Integrantes
-
-- Aaron Rivera
-- Emilio Castillo
-- Andrés Ipiales
-
-## Cómo ejecutarlo
-
-´´´bash´´
-python juego.py
-python game_logic.py     
 
 
-## Estructura del repositorio
+# Cómo ejecutarlo
 
-| Archivo | Qué hace | Estado |
-|---|---|---|
-| `juego.py` | [Menú que se repite hasta elegir la opción "salir"] | [Iniciado] |
-| `game_logic.py` | [Validá las jugadas en el tablero (DF2) y procesa los datos para dar a un ganador,perdedor o empate, finalizando así la partida (DF3)] | [ Iniciado] |
-| `server.py` | [El Jugador 1 sera anfitrión y proporcionara el modo local y multijugador al cliente] | [Pendiente] |
-| `client.py` | [Permite al Jugador 2 usar el modo local o multijugador en la Red Lan] | [Pendiente] |
-| `diseno/` | Diagramas `.rap` de la Fase 2 | [Subido] |
+# Modo local (interfaz gráfica)
+Asegúrate de tener `game_logic.py` y `juego.py` en la misma carpeta y ejecuta:
 
-## Del diseño al código
+``bash
+python juego.py 
 
-| Diagrama de la Fase 2 | Archivo y líneas | Qué cambió al traducirlo |
-|---|---|---|
-| DF1 Partida completa (solo el menú) | [`juego.py`, 12-28 ] | [En el menú se implemento while para que la consola solo saliera del bucle al momento de elegir "salir" ] |
-| DF2 Validación de la jugada | [`game_logic.py`, 21-102] | [Se asigno una casillas predeterminadas del c1-c9 simulando una partida en curso al igual que en Raptor, logrando un ciclo de validacion con while not jugada_valida, .isdecimal en el rango 1-9 para validar la casilla libre ] |
-| DF3 Fin de la partida | [`game_logic.py`, 104-186] | [Para que el programa determine si continuar la partida o finalizarla con el resultado obtenido, se valida las 8 posibles líneas ganadoras y conteo de casillas ocupadas] |
+
+## Funciones del proyecto y relación con la Fase 2
+
+| Función | Archivo | Recibe | Devuelve | Diagrama de la Fase 2 |
+| :--- | :--- | :--- | :--- | :--- |
+| `crear_tablero()` | `game_logic.py` | Nada | Matriz 2D de `3x3` con casillas `"1"` a `"9"` | DF1 / Inicialización del tablero |
+| `dibujar_tablero(tablero)` | `game_logic.py` | `tablero` (matriz 2D `3x3`) | `str` con el tablero formateado en filas y columnas | DF1 / Visualización del tablero |
+| `es_jugada_valida(tablero, fila, columna)` | `game_logic.py` | `tablero`, `fila`, `columna` | `bool` (`True` si está en rango y libre, `False` si no) | `DF2_validacion.rap` |
+| `colocar_ficha(tablero, fila, columna, ficha)` | `game_logic.py` | `tablero`, `fila`, `columna`, `ficha` (`"X"` u `"O"`) | `bool` (`True` si colocó la ficha, `False` si no) | `DF2_validacion.rap` |
+| `hay_ganador(tablero, ficha)` | `game_logic.py` | `tablero`, `ficha` (`"X"` u `"O"`) | `bool` (`True` si hay 3 en línea, `False` si no) | `DF3_fin.rap` |
+| `hay_empate(tablero)` | `game_logic.py` | `tablero` (matriz 2D `3x3`) | `bool` (`True` si no hay ganador y las 9 casillas están ocupadas) | `DF3_fin.rap` |
+| `obtener_linea_ganadora(tablero, ficha)` | `game_logic.py` | `tablero`, `ficha` | Lista de 3 coordenadas `(fila, col)` o `None` | `DF3_fin.rap` |
+| `cambiar_turno(turno_actual)` | `game_logic.py` | `turno_actual` (`"X"` u `"O"`) | `"O"` si era `"X"`, o `"X"` si era `"O"` | `DF2_validacion.rap` |
+| `procesar_jugada(tablero, fila, columna, ficha, turno_actual)` | `game_logic.py` | `tablero`, `fila`, `columna`, `ficha`, `turno_actual` | `dict` con estado (`GANADOR`, `EMPATE`, `CONTINUA`, `INVALIDA`), turno y mensaje | `DF2_validacion.rap` y `DF3_fin.rap` |
+| `buscar_jugada_maquina(tablero, ficha_maquina)` | `game_logic.py` | `tablero`, `ficha_maquina` | Tupla `(fila, col)` elegida o `None` | Modo local vs. máquina |
+
+# Del diseño al código
+
+| Cambios desde la Fase 3|
+|---|
+| Se reemplazaron las variables sueltas por celda por una matriz 2D (lista de 3x3) en game_logic.py, eliminando input() y print() del módulo de lógica.
+
+Se implementó la interfaz gráfica en juego.py con tkinter para jugar en modo local (2 jugadores y contra máquina), mostrando turnos, marcador, jugadas inválidas, ganador y empate.
+
+Se mantuvieron y sincronizaron las funciones de game_logic.py utilizadas por el modo multijugador en red. |
 
 ## Video explicativo
 
-[https://www.youtube.com/watch?v=oqUuPx1PLxE] 
-
-## Licencia
-
-Este proyecto se distribuye bajo la licencia [MIT]. El texto completo está en el archivo `LICENSE`.
-
-## Declaración de autoría
-
-Declaramos que el código de este repositorio fue escrito por los integrantes del equipo, salvo los recursos
-citados en la sección «Créditos».
-
-## Créditos
-| Recurso (código, librería, imagen…) | Autor o fuente | Dónde se usa | Licencia |
-|---|---|---|---|
-| Lenguaje Python 3 (solo biblioteca estándar, sin librerías externas) | Python Software Foundation, python.org | Para ejecutar `juego.py` y `game_logic.py` | PSF License |
-| Código de terceros | Ninguno | — | — |
-| Imágenes, sonidos u otros recursos visuales | Ninguno (interfaz de consola) | — | — |
+[Enlace al video] (máximo 5 minutos: el menú, la validación con una jugada inválida, el fin de la partida y cómo
+tradujimos un diagrama a código).
 
 ### Uso de IA
 
 | Herramienta | Para qué la usamos | Qué revisamos o cambiamos nosotros |
 |---|---|---|
-| [Gemini] | [Correciones al momento de redactar el código y organizar de forma correcta el README.MD ] | [Cambiamos información adicional y especificamos de una forma más práctica y precisa el repositorio] |
-| [ Claude Anthropic] | [Nos ayudo a comprobar  la traducción y opciones al momento de pasar a código Python en el DF2 y DF3 sean identicos al Raptor de la fase 2 ] | [Comprobados salidas y entradas al momento de validar el menú, lógica y fin de la partida, tomando en cuenta siempre la fase 2 de nuestros Raptors] |
+| [Gemini] | [Correciones al momento de redactar el código y organizar la lógica del juego ] | [Cambiamos lógica dentro del código  y especificamos de una forma más sencilla] |
+| [ Claude Anthropic] | [Nos ayudo a probar la interfaz del juego y explicar el uso de diccionarios y tuplas al revisar nuestro código de Python ] | [Comprobados la salida en la interfaz] |
