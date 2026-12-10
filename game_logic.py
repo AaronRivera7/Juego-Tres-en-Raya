@@ -1,7 +1,4 @@
-"""Lógica principal del juego Tres en Raya.
-Usa matriz 2D (lista de listas), tuplas, diccionarios y excepciones.
-No usa input() ni print().
-"""
+"Autores: Aaron Rivera - Emilio Castillo - Andrés Ipiales"
 
 FICHAS_VALIDAS = ("X", "O")
 
@@ -18,7 +15,6 @@ LINEAS_GANADORAS = (
 
 
 def crear_tablero():
-    """Crea una matriz 2D de 3x3 con las casillas del '1' al '9'."""
     tablero = []
     contador = 1
 
@@ -33,12 +29,13 @@ def crear_tablero():
 
 
 def dibujar_tablero(tablero):
-    """Devuelve el tablero 3x3 formateado en texto."""
     lineas = []
 
     for indice in range(3):
         fila = tablero[indice]
-        texto_fila = " " + fila[0] + " | " + fila[1] + " | " + fila[2] + " "
+        texto_fila = (
+            " " + fila[0] + " | " + fila[1] + " | " + fila[2] + " "
+        )
         lineas.append(texto_fila)
         if indice < 2:
             lineas.append("---+---+---")
@@ -53,17 +50,15 @@ def dibujar_tablero(tablero):
 
 
 def es_jugada_valida(tablero, fila, columna):
-    """Verifica con try/except y condicionales si (fila, columna) es válida y libre."""
     try:
         r = int(fila)
         c = int(columna)
-    except (TypeError, ValueError):
+        if r < 0 or r > 2 or c < 0 or c > 2:
+            return False
+        casilla = tablero[r][c]
+    except (TypeError, ValueError, IndexError):
         return False
 
-    if r < 0 or r > 2 or c < 0 or c > 2:
-        return False
-
-    casilla = tablero[r][c]
     if casilla == "X" or casilla == "O":
         return False
 
@@ -71,19 +66,19 @@ def es_jugada_valida(tablero, fila, columna):
 
 
 def colocar_ficha(tablero, fila, columna, ficha):
-    """Coloca 'X' u 'O' en el tablero si la jugada es válida. Devuelve True/False."""
     if ficha != "X" and ficha != "O":
         return False
 
     if not es_jugada_valida(tablero, fila, columna):
         return False
 
-    tablero[fila][columna] = ficha
+    r = int(fila)
+    c = int(columna)
+    tablero[r][c] = ficha
     return True
 
 
 def obtener_linea_ganadora(tablero, ficha):
-    """Devuelve las 3 coordenadas ganadoras si 'ficha' ganó, o None."""
     if ficha != "X" and ficha != "O":
         return None
 
@@ -103,14 +98,12 @@ def obtener_linea_ganadora(tablero, ficha):
 
 
 def hay_ganador(tablero, ficha):
-    """Devuelve True si 'ficha' tiene 3 en línea."""
     if obtener_linea_ganadora(tablero, ficha) is not None:
         return True
     return False
 
 
 def hay_empate(tablero):
-    """Devuelve True si no hay ganador y las 9 casillas están ocupadas."""
     if hay_ganador(tablero, "X") or hay_ganador(tablero, "O"):
         return False
 
@@ -127,15 +120,12 @@ def hay_empate(tablero):
 
 
 def cambiar_turno(turno_actual):
-    """Alterna el turno entre 'X' y 'O'."""
     if turno_actual == "X":
         return "O"
-    else:
-        return "X"
+    return "X"
 
 
 def procesar_jugada(tablero, fila, columna, ficha, turno_actual):
-    """Evalúa y aplica una jugada devolviendo un diccionario con el resultado."""
     resultado = {
         "valida": False,
         "estado": "INVALIDA",
@@ -146,16 +136,22 @@ def procesar_jugada(tablero, fila, columna, ficha, turno_actual):
     }
 
     if ficha != turno_actual:
-        resultado["mensaje"] = "Espera tu turno. Le toca a '" + turno_actual + "'."
+        resultado["mensaje"] = (
+            "Espera tu turno. Le toca a '" + turno_actual + "'."
+        )
         return resultado
 
     if not es_jugada_valida(tablero, fila, columna):
-        resultado["mensaje"] = "Jugada inválida: casilla ocupada o fuera de rango."
+        resultado["mensaje"] = (
+            "Jugada inválida: casilla ocupada o fuera de rango."
+        )
         return resultado
 
     colocada = colocar_ficha(tablero, fila, columna, ficha)
     if not colocada:
-        resultado["mensaje"] = "Jugada inválida: no se pudo colocar la ficha."
+        resultado["mensaje"] = (
+            "Jugada inválida: no se pudo colocar la ficha."
+        )
         return resultado
 
     resultado["valida"] = True
@@ -165,7 +161,9 @@ def procesar_jugada(tablero, fila, columna, ficha, turno_actual):
         resultado["estado"] = "GANADOR"
         resultado["ganador"] = ficha
         resultado["linea_ganadora"] = linea
-        resultado["mensaje"] = "¡GANADOR! El jugador '" + ficha + "' ha ganado."
+        resultado["mensaje"] = (
+            "¡GANADOR! El jugador '" + ficha + "' ha ganado."
+        )
         return resultado
 
     if hay_empate(tablero):
@@ -176,12 +174,13 @@ def procesar_jugada(tablero, fila, columna, ficha, turno_actual):
     siguiente = cambiar_turno(turno_actual)
     resultado["estado"] = "CONTINUA"
     resultado["siguiente_turno"] = siguiente
-    resultado["mensaje"] = "Jugada válida de '" + ficha + "'. Turno de '" + siguiente + "'."
+    resultado["mensaje"] = (
+        "Jugada válida de '" + ficha + "'. Turno de '" + siguiente + "'."
+    )
     return resultado
 
 
 def buscar_jugada_maquina(tablero, ficha_maquina):
-    """Elige una casilla (fila, col) usando diccionario de prioridades."""
     ficha_rival = cambiar_turno(ficha_maquina)
     prioridades = {
         "centro": (1, 1),
@@ -198,18 +197,20 @@ def buscar_jugada_maquina(tablero, ficha_maquina):
     for r in range(3):
         for c in range(3):
             if es_jugada_valida(tablero, r, c):
+                valor_previo = tablero[r][c]
                 tablero[r][c] = ficha_maquina
                 gano = hay_ganador(tablero, ficha_maquina)
-                tablero[r][c] = str(r * 3 + c + 1)
+                tablero[r][c] = valor_previo
                 if gano:
                     return (r, c)
 
     for r in range(3):
         for c in range(3):
             if es_jugada_valida(tablero, r, c):
+                valor_previo = tablero[r][c]
                 tablero[r][c] = ficha_rival
                 bloquea = hay_ganador(tablero, ficha_rival)
-                tablero[r][c] = str(r * 3 + c + 1)
+                tablero[r][c] = valor_previo
                 if bloquea:
                     return (r, c)
 
@@ -230,3 +231,36 @@ def buscar_jugada_maquina(tablero, ficha_maquina):
             return coord
 
     return None
+
+
+PUNTOS_VICTORIA = 100
+PUNTOS_EMPATE = 50
+
+
+def crear_marcador():
+    return {"X": 0, "O": 0, "EMPATES": 0, "racha": {"X": 0, "O": 0}}
+
+
+def registrar_victoria(marcador, ficha):
+    marcador[ficha] = marcador[ficha] + 1
+    marcador["racha"][ficha] = marcador["racha"][ficha] + 1
+    marcador["racha"][cambiar_turno(ficha)] = 0
+
+
+def registrar_empate(marcador):
+    marcador["EMPATES"] = marcador["EMPATES"] + 1
+    marcador["racha"]["X"] = 0
+    marcador["racha"]["O"] = 0
+
+
+def calcular_puntos(marcador, ficha):
+    return (
+        marcador[ficha] * PUNTOS_VICTORIA
+        + marcador["EMPATES"] * PUNTOS_EMPATE
+    )
+
+
+def ordenar_jugadores(marcador):
+    if marcador["O"] > marcador["X"]:
+        return ("O", "X")
+    return ("X", "O")

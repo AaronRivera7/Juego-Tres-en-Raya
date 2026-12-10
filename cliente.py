@@ -1,120 +1,103 @@
-# Autor: Sebastian Castillo
+"Autores: Aaron Rivera - Emilio Castillo - Andrés Ipiales"
 
 import socket
-import sys
+
+import game_logic
+import juego
 
 
-HOST = "192.168.50.11"
-PORT = 5000
-BUFFER_SIZE = 1024
+def conectar_cliente(ip):
+    conexion = socket.create_connection((ip, 5000), timeout=5)
+    conexion.setblocking(False)
+    return conexion
 
 
-#Crea el socket y se conecta al servidor
-def conectar_servidor(host, port):
-    cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    cliente.settimeout(10)
-
+def leer_mensajes(estado):
+    texto = ""
     try:
-        cliente.connect((host, port))
-        print(f"[CLIENTE] Conectado al servidor {host}:{port}")
-        return cliente
-    except ConnectionRefusedError:
-        print("[CLIENTE] Error: Servidor rechazó la conexión.")
-        print("Verifica que server.py esté ejecutándose.")
-        sys.exit(1)
-    except TimeoutError:
-        print("[CLIENTE] Error: Tiempo de espera agotado.")
-        print("Verifica la IP y que las máquinas se hagan ping.")
-        sys.exit(1)
-    except Exception as e:
-        print(f"[CLIENTE] Error inesperado: {e}")
-        sys.exit(1)
-
-#Envía un mensaje al servidor codificado en UTF-8.
-def enviar_mensaje(socket_cliente, mensaje):
-    socket_cliente.sendall(mensaje.encode("utf-8"))
-
-#Recibe un mensaje del servidor y lo decodifica.
-def recibir_mensaje(socket_cliente):
-    try:
-        datos = socket_cliente.recv(BUFFER_SIZE)
+        datos = estado["conexion"].recv(4096)
         if not datos:
-            return None
-        return datos.decode("utf-8")
-    except ConnectionResetError:
-        return None
+            estado["activa"] = False
+            estado["mensaje"] = "Conexión terminada. Vuelve al menú."
+            juego.dibujar_juego(estado)
+            return
+        texto = datos.decode("utf-8")
+    except BlockingIOError:
+        texto = ""
+    except OSError:
+        estado["mensaje"] = "Se perdió la conexión."
+        juego.dibujar_juego(estado)
+        return
+
+    if texto != "":
+        estado["recibido"] = estado["recibido"] + texto
+        if procesar_texto(estado, texto):
+            return
+
+    estado["tarea"] = estado["root"].after(100, leer_mensajes, estado)
 
 
-def pedir_jugada():
-    """Pide una jugada válida en formato fila,columna."""
-    while True:
-        entrada = input("\nIngresa tu jugada (fila,columna): ").strip()
+def procesar_texto(estado, texto):
+    recibido = estado["recibido"]
+    for ficha in game_logic.FICHAS_VALIDAS:
+        if "Eres el jugador '" + ficha + "'" in recibido:
+            estado["ficha"] = ficha
 
-        # Validar que tenga una coma
-        partes = entrada.split(",")
-        if len(partes) != 2:
-            print("X Formato inválido. Usa fila,columna (ej: 1,2).")
-            continue
+    filas = []
+    for linea in recibido.split("\n"):
+        if linea.count("|") == 2:
+            partes = linea.split("|")
+            fila = []
+            for parte in partes:
+                fila.append(parte.strip())
+            filas.append(fila)
+    if len(filas) < 3:
+        return False
+    estado["tablero"] = filas[-3:]
 
-        try:
-            # Convertir a números enteros
-            fila = int(partes[0].strip())
-            columna = int(partes[1].strip())
-        except ValueError:
-            print("X Error: Debes ingresar números, no letras.")
-            continue
+    for ficha in game_logic.FICHAS_VALIDAS:
+        if "El jugador '" + ficha + "' ha ganado" in recibido:
+            estado["linea"] = game_logic.obtener_linea_ganadora(
+                estado["tablero"], ficha)
+            game_logic.registrar_victoria(estado["marcador"], ficha)
+            aviso = "Perdiste."
+            if ficha == estado["ficha"]:
+                aviso = "¡Ganaste!"
+            terminar(estado, aviso)
+            return True
 
-        # Validar que estén en el rango del tablero
-        if not (1 <= fila <= 3 and 1 <= columna <= 3):
-            print("X Error: Fila y columna deben estar entre 1 y 3.")
-            continue
+    if "EMPATE!" in recibido:
+        game_logic.registrar_empate(estado["marcador"])
+        terminar(estado, "¡Empate!")
+        return True
 
-        return fila, columna
+    marca = "Turno del jugador '"
+    posicion = recibido.rfind(marca)
+    if posicion >= 0:
+        estado["turno"] = recibido[posicion + len(marca)]
+        estado["activa"] = True
+        quien = "turno del rival"
+        if estado["turno"] == estado["ficha"]:
+            quien = "es tu turno"
+        estado["mensaje"] = "Eres '" + estado["ficha"] + "': " + quien
+        if "Error:" in texto:
+            estado["mensaje"] = "Jugada inválida: casilla ocupada."
+        juego.dibujar_juego(estado)
+    return False
 
 
-# Lógica del clientee
+def terminar(estado, aviso):
+    estado["activa"] = False
+    estado["mensaje"] = aviso
+    juego.dibujar_juego(estado)
 
-#Búcles 
-def jugar(cliente):
-    
-    print("\n--- ¡Bienvenido al juego! ---")
-    print("Esperando instrucciones o inicio de partida...\n")
 
-    while True:
-        fila, columna = pedir_jugada()
-        enviar_mensaje(cliente, f"{fila},{columna}")
-        respuesta = recibir_mensaje(cliente)
-
-        if respuesta is None:
-            print("\n[CLIENTE] El servidor cerró la conexión.")
-            break
-
-        print("\n--- RESPUESTA DEL SERVIDOR ---")
-        print(respuesta)
-        print("------------------------------")
-
-        respuesta_mayus = respuesta.upper()
-        if (
-            "Ganador" in respuesta_mayus
-            or "Empate" in respuesta_mayus
-            or "Fin" in respuesta_mayus
-        ):
-            print("\n[CLIENTE] La partida ha finalizado.")
-            break
-
-#Cliente en el juego
-def main():
-    print("Iniciando cliente del juego...")
-    cliente = conectar_servidor(HOST, PORT)
-
+def jugar_en_linea(estado, fila, columna):
+    if not estado["activa"] or estado["turno"] != estado["ficha"]:
+        return
+    jugada = str(fila + 1) + "," + str(columna + 1)
     try:
-        jugar(cliente)
-    except KeyboardInterrupt:
-        print("\n[CLIENTE] Juego interrumpido por el usuario.")
-    finally:
-        cliente.close()
-        print("[CLIENTE] Conexión cerrada correctamente.")
-
-
-if __name__ == "__main__":
-    main()
+        estado["conexion"].sendall(jugada.encode("utf-8"))
+    except OSError:
+        estado["mensaje"] = "No se pudo enviar la jugada."
+        juego.dibujar_juego(estado)
