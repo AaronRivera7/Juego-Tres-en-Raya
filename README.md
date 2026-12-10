@@ -42,7 +42,7 @@ Se mantuvieron y sincronizaron las funciones de game_logic.py utilizadas por el 
 
 ## Video explicativo
 
-[https://www.youtube.com/watch?v=jBXYy0plol0] aa
+[https://www.youtube.com/watch?v=Fb0-hEQebh8] 
 
 ### Uso de IA
 
